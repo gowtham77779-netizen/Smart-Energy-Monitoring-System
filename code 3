@@ -1,0 +1,43 @@
+#define BLYNK_TEMPLATE_ID "YourTemplateID"
+#define BLYNK_TEMPLATE_NAME "Smart Energy Monitor"
+#define BLYNK_AUTH_TOKEN "YourAuthToken"
+
+#include <ESP8266WiFi.h>
+#include <BlynkSimpleEsp8266.h>
+
+char auth[] = "YourAuthToken";         // Blynk Auth Token
+char ssid[] = "YourWiFiSSID";          // WiFi SSID
+char pass[] = "YourWiFiPassword";      // WiFi Password
+
+int sensorPin = A0;                    // ACS712 analog output
+float sensitivity = 0.185;             // For ACS712 5A = 0.185 V/A
+
+BlynkTimer timer;
+
+void sendSensor() {
+  int sensorValue = analogRead(sensorPin);
+  float voltage = (sensorValue / 1024.0) * 5.0;  // Assuming 5V ADC
+  float current = (voltage - 2.5) / sensitivity; // Centered at 2.5V
+
+  float power = current * 230.0; // Assuming 230V supply
+
+  if (current < 0) current = 0;  // Noise suppression
+  if (power < 0) power = 0;
+
+  Serial.print("Current: "); Serial.print(current); Serial.println(" A");
+  Serial.print("Power: "); Serial.print(power); Serial.println(" W");
+
+  Blynk.virtualWrite(V1, current);  // V1 - Current
+  Blynk.virtualWrite(V2, power);    // V2 - Power
+}
+
+void setup() {
+  Serial.begin(9600);
+  Blynk.begin(auth, ssid, pass);
+  timer.setInterval(2000L, sendSensor); // Update every 2 seconds
+}
+
+void loop() {
+  Blynk.run();
+  timer.run();
+}
